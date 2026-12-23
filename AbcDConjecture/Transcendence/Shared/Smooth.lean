@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 openai/math contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: openai/math contributors
+-/
+/-
+Assembled by AxiomProver.
+-/
+module
+
+public import Mathlib.RingTheory.RingHom.Smooth
+import Mathlib.Algebra.Polynomial.Degree.Defs
+import Mathlib.RingTheory.Smooth.Field
+import Mathlib.RingTheory.KrullDimension.Zero
+import Mathlib.RingTheory.LocalProperties.Reduced
+public import Mathlib.RingTheory.Spectrum.Prime.Jacobson
+import Mathlib.RingTheory.Smooth.IntegralClosure
+
+/-!
+# Further lemmas on smoothness
+
+* Generic smoothness in characteristic zero.
+* Smoothness of morphisms with transitive symmetry.
+* Preservation of reducedness.
+-/
+
+public section
+
+namespace AbcDConjecture.Transcendence
+
+open Function
+
+variable {R S : Type*} [CommRing R] [CommRing S]
+
+section Generic
+
+/-- A field extension in characteristic zero is formally smooth. -/
+theorem formallySmooth_charZero (K L : Type*) [Field K] [Field L] [Algebra K L] [CharZero L] :
+    Algebra.FormallySmooth K L := by
+  obtain ⟨s, hs⟩ := exists_isTranscendenceBasis K L
+  have := hs.isAlgebraic_field
+  exact Algebra.FormallySmooth.of_algebraicIndependent_of_isSeparable hs.1
+
+end Generic
+
+section Reduced
+
+open Polynomial TensorProduct
+
+theorem natDegree_eq_zero_of_isIntegral [IsReduced R] {p : R[X]} (h : IsIntegral R p) :
+    p.natDegree = 0 := by
+  obtain ⟨q, hq, he⟩ := h
+  have he' : q.comp p = 0 := he
+  by_contra hp
+  have h := coeff_comp_degree_mul_degree (p := q) hp
+  rw [he', coeff_zero, hq.leadingCoeff, one_mul] at h
+  have hlead := IsNilpotent.eq_zero (x := p.leadingCoeff) ⟨_, h.symm⟩
+  exact hp (by simp only [leadingCoeff_eq_zero.mp hlead, natDegree_zero])
+
+variable (R S) [Algebra R S]
+
+/-- A smooth algebra over a reduced base is reduced.
+
+If x is nilpotent, x⊗X is integral, hence belongs to the base-changed
+integral closure. For a reduced ring every integral polynomial is constant.
+So x=0 by taking the coefficient of X. -/
+theorem isReduced_of_smooth [Algebra.Smooth R S] [IsReduced R] : IsReduced S where
+  eq_zero x := by
+    rintro ⟨n, hx⟩
+    have h : IsIntegral S (x ⊗ₜ[R] (X : R[X])) :=
+      ⟨X ^ n, monic_X_pow _, by simp [Algebra.TensorProduct.tmul_pow, hx]⟩
+    obtain ⟨y, hy⟩ := (toIntegralClosure_bijective_of_smooth (R := R)).2 ⟨_, h⟩
+    let f := (TensorProduct.rid R S).toLinearMap.comp ((lcoeff R 1).lTensor S)
+    have hall (z : S ⊗[R] integralClosure R R[X]) :
+        f (toIntegralClosure R S R[X] z) = 0 := by
+      induction z using TensorProduct.inductionOn with
+      | add _ _ h₁ h₂ => simp [h₁, h₂]
+      | tmul a p =>
+        have hp : (p : R[X]).coeff 1 = 0 := coeff_eq_zero_of_natDegree_lt (by
+          rw [natDegree_eq_zero_of_isIntegral p.prop]
+          exact Nat.zero_lt_one)
+        simp [toIntegralClosure, f, hp]
+    specialize hall y
+    rw [hy] at hall
+    simpa [f] using hall
+
+end Reduced
+
+end AbcDConjecture.Transcendence

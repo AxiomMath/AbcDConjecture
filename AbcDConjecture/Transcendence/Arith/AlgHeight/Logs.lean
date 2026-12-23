@@ -1,0 +1,141 @@
+/-
+Copyright (c) 2026 openai/math contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: openai/math contributors
+-/
+/-
+Assembled by AxiomProver.
+-/
+module
+
+public import AbcDConjecture.Transcendence.Arith.AlgHeight.Degree
+public import AbcDConjecture.Transcendence.Arith.Adelic.Basic
+import AbcDConjecture.Transcendence.Arith.Adelic.Defs
+import AbcDConjecture.Transcendence.Arith.Place.Product
+import AbcDConjecture.Transcendence.Arith.Place.Value
+import Mathlib.Algebra.Algebra.Hom
+import Mathlib.Algebra.Order.Ring.IsNonarchimedean
+import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Data.Set.Image
+import Mathlib.NumberTheory.NumberField.Basic
+
+/-!
+# Local estimates and the product formula for embeddings
+
+Bounds of the form `v.abv x ≤ exp a` include `x = 0`. The local contributions to height are
+expressed in terms of these bounds.
+-/
+
+@[expose] public section
+noncomputable section
+
+namespace AbcDConjecture.Transcendence.Arith.Emb
+
+open Real
+variable {K L ι : Type*} [Field K] [Field L] (v : Emb K)
+
+/-! ## Local estimates -/
+
+section
+
+variable {x y : K} {a b : ℝ}
+
+lemma abv_mul_le (hx : v.abv x ≤ exp a) (hy : v.abv y ≤ exp b) :
+    v.abv (x * y) ≤ exp (a + b) := by
+  rw [map_mul, exp_add]
+  exact mul_le_mul hx hy (v.abv.nonneg _) (exp_pos _).le
+
+lemma abv_add_le (hx : v.abv x ≤ exp a) (hy : v.abv y ≤ exp a) :
+    v.abv (x + y) ≤ exp (v.arch (log 2) + a) := by
+  unfold arch
+  split
+  · rw [exp_add, exp_log (by norm_num), two_mul]
+    exact (v.abv.add_le ..).trans (add_le_add hx hy)
+  · rename_i hv
+    rw [zero_add]
+    exact (v.isNonarchimedean hv x y).trans (max_le hx hy)
+
+end
+
+/-! ## Product formula and integrality -/
+
+section
+
+variable [CharZero K] [Algebra.IsAlgebraic ℚ K]
+
+private lemma log_pair (a : K) :
+    light (fun v ↦ log (v.abv a)) ∧ mean K (fun v ↦ log (v.abv a)) = 0 := by
+  let x : Unit → K := fun _ ↦ a
+  let F := jointField x
+  have : NumberField F := numberField_jointField (Set.finite_range x)
+  let y : F := jointRep x ()
+  let i := algebraMap F K
+  have h : (fun v : Emb K ↦ log (v.abv a)) =
+      (fun v ↦ log ((v.comap i).place.abv y)) := by
+    funext v
+    rw [place_abv]; rfl
+  rw [h]
+  have hf := Place.hasFiniteSupport_log y
+  exact ⟨light_comp_place i _ hf, (mean_comp_place i _ hf).trans (Place.product_formula y)⟩
+
+lemma light_log (x : K) : light (fun v ↦ log (v.abv x)) :=
+  (log_pair x).1
+
+lemma product_formula (x : K) : mean K (fun v ↦ log (v.abv x)) = 0 :=
+  (log_pair x).2
+
+end
+
+/-! ## Local contributions -/
+
+/-- Local log-sup (0 for the zero tuple). -/
+def logs (x : ι → K) : ℝ := log (⨆ i, v.abv (x i))
+
+/-- Local log-sup with 1 adjoined. -/
+def logsAff (x : ι → K) : ℝ := v.logs (fun o ↦ Option.elim o 1 x)
+
+variable {x : ι → K}
+
+lemma abv_le_exp_logs (hx : (Set.range x).Finite) (i : ι) :
+    v.abv (x i) ≤ exp (v.logs x) :=
+  (le_ciSup (finiteRange_map hx v.abv).bddAbove i).trans (le_exp_log _)
+
+/-- The log-sup is at most `a` as long as the family is nonzero and
+`exp a` is an upper bound. -/
+lemma logs_le (hne : x ≠ 0) {a : ℝ} (h : ∀ i, v.abv (x i) ≤ exp a) :
+    v.logs x ≤ a := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+  have : Nonempty ι := ⟨i⟩
+  have hbd : BddAbove (Set.range (fun j ↦ v.abv (x j))) :=
+    ⟨_, Set.forall_mem_range.mpr h⟩
+  exact (log_le_iff_le_exp ((v.abv.pos hi).trans_le (le_ciSup hbd i))).mpr (ciSup_le h)
+
+@[simp] lemma logs_zero : v.logs (0 : ι → K) = 0 := by
+  cases isEmpty_or_nonempty ι <;> simp [logs]
+
+lemma abv_le_exp_logsAff (hx : (Set.range x).Finite) (i : ι) :
+    v.abv (x i) ≤ exp (v.logsAff x) :=
+  v.abv_le_exp_logs ((Option.range_elim 1 x).symm ▸ hx.insert 1) (some i)
+
+lemma logsAff_nonneg (hx : (Set.range x).Finite) : 0 ≤ v.logsAff x := by
+  have h := v.abv_le_exp_logs ((Option.range_elim 1 x).symm ▸ hx.insert 1) none
+  change v.abv 1 ≤ exp (v.logsAff x) at h
+  rw [map_one, Real.one_le_exp_iff] at h
+  exact h
+
+lemma logsAff_le {a : ℝ} (ha : 0 ≤ a) (h : ∀ i, v.abv (x i) ≤ exp a) :
+    v.logsAff x ≤ a := by
+  refine v.logs_le (Function.ne_iff.mpr ⟨none, one_ne_zero⟩) ?_
+  rintro (_ | i)
+  · exact (map_one _).trans_le (one_le_exp_iff.mpr ha)
+  · exact h i
+
+@[simp] lemma logsAff_zero : v.logsAff (0 : ι → K) = 0 :=
+  le_antisymm (v.logsAff_le le_rfl (by simp)) (v.logsAff_nonneg Set.finite_range_const)
+
+lemma logs_const [Nonempty ι] (a : K) :
+    v.logs (fun _ : ι ↦ a) = log (v.abv a) := by simp [logs]
+
+end AbcDConjecture.Transcendence.Arith.Emb

@@ -1,0 +1,67 @@
+AbcDConjecture
+Copyright (c) 2026 AbcDConjecture contributors.
+
+This library includes mathematical software adapted from openai/math:
+  Copyright (c) 2026 openai/math contributors.
+  https://github.com/openai/math/tree/0a7d702ba75db81ba09de7600adeefcd637588c1/lean
+The openai/math entries of SOURCE-MAP.tsv identify the modified files
+and their source paths at that revision. An entry may refer to a portion of a file. The adaptations
+change module organization and namespaces and revise statements and
+proofs for the version of Mathlib specified in lake-manifest.json.
+The Lean source in this distribution is licensed under the Apache License,
+Version 2.0. See LICENSE for its terms.
+
+Several Transcendence.Shared modules also carry earlier openai/math
+attributions: FieldDerivation, KroneckerRank and LinearNormalization
+identify revision 231fff3d84657fd4e36282e32c099d048bbe6b68;
+GaussianAbsolute, PowerSpan and ZariskiCurve credit the SpectralBooks
+sources in the November release. SOURCE-MAP.tsv identifies the immediate
+sources of these six modules at the revision named above.
+
+The versions of ABC.Curve.Hurwitz.DiscriminantDegree, Filtration, and
+TraceBounds and of Vojta.Geometry.Exceptional.BaseChange incorporated
+into this library carried the following additional notice:
+  Copyright (c) 2026 OpenAI. All rights reserved.
+  Authors: OpenAI
+
+Analytic proof code adapted from ProjectVD
+-----------------------------------------
+The ten modules under AbcDConjecture/Green/LLD and portions of
+AbcDConjecture/Green/Field/Basic.lean were adapted from ProjectVD:
+  Copyright (c) 2026 Stefan Kebekus. All rights reserved.
+  https://github.com/kebekus/ProjectVD/tree/5606b50ee6348c502410a0526be26e0dac7a1bc2
+The original source is licensed under Apache License 2.0. SOURCE-MAP.tsv
+identifies each source file; the adaptations include local module names,
+public declarations and proofs checked with the project's Mathlib version.
+ProjectVD is not a Lake dependency.
+
+Attributions for portions of proofs adapted from Mathlib
+--------------------------------------------------------
+The following copyright notices apply to portions of the indicated modules,
+not to the modules in their entirety. Each is released under the Apache
+2.0 license as described in the file LICENSE.
+
+AbcDConjecture.ABC.Decoder.PacketOption
+  Source: Mathlib.Algebra.MvPolynomial.Equiv
+  Copyright (c) 2017 Johannes Hölzl. All rights reserved.
+  Authors: Johannes Hölzl, Johan Commelin, Mario Carneiro, Elias Judin
+
+AbcDConjecture.Vojta.Unbounded.BelyiPolynomial
+  Source: Mathlib.FieldTheory.IsAlgClosed.Basic
+  Copyright (c) 2020 Kenny Lau. All rights reserved.
+  Authors: Kenny Lau
+
+AbcDConjecture.Vojta.Unbounded.Four.Sufficiency.CompositumCost
+  Source: Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+  Copyright (c) 2020 Thomas Browning, Patrick Lutz. All rights reserved.
+  Authors: Thomas Browning, Patrick Lutz
+
+AbcDConjecture.Vojta.Unbounded.LinearForms.ExceptionalPolynomial
+  Source: Mathlib.FieldTheory.Galois.GaloisClosure
+  Copyright (c) 2024 Nailin Guan. All rights reserved.
+  Authors: Nailin Guan, Yuyang Zhao
+
+AbcDConjecture.Vojta.Unbounded.Switch.ValuativeDomination
+  Source: Mathlib.LinearAlgebra.Determinant
+  Copyright (c) 2019 Johannes Hölzl. All rights reserved.
+  Authors: Johannes Hölzl, Patrick Massot, Casper Putz, Anne Baanen
